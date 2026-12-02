@@ -9,27 +9,51 @@ from game import Game
 
 pygame.init()
 
-ANCHO = 800
-ALTO_TABLERO = 800
-ALTO_PANEL = 100
-TAM_CASILLA = 100
+# -----------------------------
+# CONFIGURACIÓN
+# -----------------------------
 
-VENTANA = pygame.display.set_mode(
-    (ANCHO, ALTO_TABLERO + ALTO_PANEL)
-)
+ANCHO_TABLERO = 720
+ALTO_TABLERO = 720
 
-pygame.display.set_caption("Juego de Ajedrez")
+ANCHO_PANEL = 380
+
+ANCHO = ANCHO_TABLERO + ANCHO_PANEL
+ALTO = ALTO_TABLERO
+
+TAM_CASILLA = 90
+
+VENTANA = pygame.display.set_mode((ANCHO, ALTO))
+
+pygame.display.set_caption("KHESS | Ajedrez")
 
 RELOJ = pygame.time.Clock()
 
-BLANCO = (240, 217, 181)
-MARRON = (181, 136, 99)
-VERDE = (100, 180, 100)
-AMARILLO = (240, 220, 70)
-NEGRO = (30, 30, 30)
-GRIS = (210, 210, 210)
-ROJO = (200, 70, 70)
-BLANCO_MENU = (245, 245, 245)
+# PALETA DE COLORES - KHESS
+
+BLANCO = (238, 230, 215)
+MARRON = (183, 157, 128)
+
+VERDE = (105, 145, 115)
+AMARILLO = (225, 195, 115)
+
+NEGRO = (45, 43, 40)
+GRIS = (242, 240, 234)
+ROJO = (190, 95, 85)
+
+BLANCO_MENU = (250, 248, 243)
+
+FONDO = (248, 247, 243)
+PANEL = (255, 255, 255)
+TEXTO = (55, 53, 49)
+TEXTO_SUAVE = (130, 125, 116)
+BORDE = (230, 226, 218)
+
+FONDO = (248, 247, 243)
+PANEL = (255, 255, 255)
+TEXTO = (55, 53, 49)
+TEXTO_SUAVE = (130, 125, 116)
+BORDE = (230, 226, 218)
 
 FUENTE_PIEZAS = pygame.font.SysFont("segoeuisymbol", 76)
 FUENTE = pygame.font.SysFont("arial", 25)
@@ -109,6 +133,7 @@ def dibujar_tablero():
 # DIBUJAR PIEZAS
 # -----------------------------
 
+
 def dibujar_piezas():
 
     for fila in range(8):
@@ -120,10 +145,24 @@ def dibujar_piezas():
 
                 simbolo = SIMBOLOS.get(pieza, "?")
 
+                # Diferenciar piezas blancas y negras
+                if pieza[0] == "w":
+                    color_pieza = (250, 246, 235)
+                    color_contorno = (95, 72, 54)
+                else:
+                    color_pieza = (65, 48, 38)
+                    color_contorno = (235, 225, 208)
+
                 imagen = FUENTE_PIEZAS.render(
                     simbolo,
                     True,
-                    NEGRO
+                    color_pieza
+                )
+
+                contorno = FUENTE_PIEZAS.render(
+                    simbolo,
+                    True,
+                    color_contorno
                 )
 
                 rectangulo = imagen.get_rect(
@@ -133,12 +172,26 @@ def dibujar_piezas():
                     )
                 )
 
+                # Dibujar contorno
+                for dx, dy in [
+                    (-1, 0), (1, 0),
+                    (0, -1), (0, 1),
+                    (-1, -1), (1, 1),
+                    (-1, 1), (1, -1)
+                ]:
+                    VENTANA.blit(
+                        contorno,
+                        rectangulo.move(dx, dy)
+                    )
+
+                # Dibujar pieza
                 VENTANA.blit(imagen, rectangulo)
 
 
 # -----------------------------
 # DIBUJAR SELECCIÓN Y MOVIMIENTOS
 # -----------------------------
+
 
 def dibujar_seleccion():
 
@@ -192,18 +245,61 @@ def dibujar_seleccion():
                 )
 
 
+
 # -----------------------------
-# PANEL INFERIOR
+# PANEL LATERAL DERECHO
 # -----------------------------
 
 def dibujar_interfaz():
 
+    
+
+    # Panel lateral
     pygame.draw.rect(
         VENTANA,
-        GRIS,
-        (0, ALTO_TABLERO, ANCHO, ALTO_PANEL)
+        PANEL,
+        (ANCHO_TABLERO, 0, ANCHO_PANEL, ALTO)
     )
 
+    # Separador del tablero y panel
+    pygame.draw.line(
+        VENTANA,
+        BORDE,
+        (ANCHO_TABLERO, 0),
+        (ANCHO_TABLERO, ALTO),
+        2
+    )
+
+    # Título
+    fuente_titulo = pygame.font.SysFont("arial", 34, bold=True)
+
+    titulo = fuente_titulo.render(
+        "KHESS",
+        True,
+        TEXTO
+    )
+
+    VENTANA.blit(titulo, (840, 65))
+
+    # Subtítulo
+    subtitulo = FUENTE_PEQUENA.render(
+        "AJEDREZ",
+        True,
+        TEXTO_SUAVE
+    )
+
+    VENTANA.blit(subtitulo, (843, 108))
+
+    # Línea decorativa
+    pygame.draw.line(
+        VENTANA,
+        BORDE,
+        (835, 155),
+        (1065, 155),
+        2
+    )
+
+    # Turno actual
     turno = juego.get_turn()
 
     nombre_turno = (
@@ -212,16 +308,25 @@ def dibujar_interfaz():
         else "Negras"
     )
 
-    texto_turno = FUENTE.render(
-        "Turno: " + nombre_turno,
+    etiqueta_turno = FUENTE_PEQUENA.render(
+        "TURNO ACTUAL",
         True,
-        NEGRO
+        TEXTO_SUAVE
     )
 
-    VENTANA.blit(texto_turno, (30, 815))
+    VENTANA.blit(etiqueta_turno, (840, 195))
 
+    texto_turno = FUENTE.render(
+        nombre_turno,
+        True,
+        TEXTO
+    )
+
+    VENTANA.blit(texto_turno, (840, 225))
+
+    # Estado de la partida
     estado = juego.get_status()
-    mensaje = ""
+    mensaje = "Partida en curso"
 
     if estado["status"] == "check":
         mensaje = "Jaque"
@@ -234,7 +339,7 @@ def dibujar_interfaz():
             else "Negras"
         )
 
-        mensaje = "Jaque mate. Ganan " + ganador
+        mensaje = "Ganan " + ganador
 
     elif estado["status"] == "stalemate":
         mensaje = "Tablas por ahogado"
@@ -242,50 +347,87 @@ def dibujar_interfaz():
     elif estado["status"] == "draw":
         mensaje = "Partida en tablas"
 
-    if mensaje:
+    etiqueta_estado = FUENTE_PEQUENA.render(
+        "ESTADO",
+        True,
+        TEXTO_SUAVE
+    )
 
-        texto_estado = FUENTE_PEQUENA.render(
-            mensaje,
-            True,
-            ROJO
-        )
+    VENTANA.blit(etiqueta_estado, (840, 300))
 
-        VENTANA.blit(texto_estado, (30, 855))
+    texto_estado = FUENTE.render(
+        mensaje,
+        True,
+        ROJO if estado["status"] != "playing" else VERDE
+    )
+
+    VENTANA.blit(texto_estado, (840, 330))
+
+    # Separador
+    pygame.draw.line(
+        VENTANA,
+        BORDE,
+        (835, 390),
+        (1065, 390),
+        2
+    )
 
     # Botón reiniciar
-
     pygame.draw.rect(
         VENTANA,
-        (100, 160, 100),
-        (490, 820, 130, 50),
-        border_radius=8
+        (232, 229, 221),
+        (840, 445, 225, 55),
+        border_radius=10
     )
 
     texto_reiniciar = FUENTE.render(
         "Reiniciar",
         True,
-        NEGRO
+        TEXTO
     )
 
-    VENTANA.blit(texto_reiniciar, (505, 830))
+    rect_reiniciar = texto_reiniciar.get_rect(
+        center=(952, 472)
+    )
+
+    VENTANA.blit(texto_reiniciar, rect_reiniciar)
 
     # Botón deshacer
-
     pygame.draw.rect(
         VENTANA,
-        (180, 180, 180),
-        (650, 820, 120, 50),
-        border_radius=8
+        (232, 229, 221),
+        (840, 520, 225, 55),
+        border_radius=10
     )
 
     texto_deshacer = FUENTE.render(
         "Deshacer",
         True,
-        NEGRO
+        TEXTO
     )
 
-    VENTANA.blit(texto_deshacer, (655, 830))
+    rect_deshacer = texto_deshacer.get_rect(
+        center=(952, 547)
+    )
 
+    VENTANA.blit(texto_deshacer, rect_deshacer)
+
+    # Pie del panel
+    pygame.draw.line(
+        VENTANA,
+        BORDE,
+        (835, 680),
+        (1065, 680),
+        2
+    )
+
+    pie = FUENTE_PEQUENA.render(
+        "KHESS | 2026",
+        True,
+        TEXTO_SUAVE
+    )
+
+    VENTANA.blit(pie, (840, 710))
 
 # -----------------------------
 # MENÚ DE PROMOCIÓN
@@ -409,7 +551,7 @@ def manejar_clic(posicion):
 
     if promocion_pendiente is not None:
 
-        if 375 <= y <= 465:
+        if 375 <= y <= 465 and 175 <= x <= 625:
 
             for indice, tipo in enumerate(opciones_promocion):
 
@@ -423,9 +565,9 @@ def manejar_clic(posicion):
 
         return
 
-    # Botón reiniciar
+        # Botón reiniciar
 
-    if y >= ALTO_TABLERO and 490 <= x <= 620:
+    if 840 <= x <= 1065 and 445 <= y <= 500:
 
         juego.reset()
 
@@ -437,7 +579,7 @@ def manejar_clic(posicion):
 
     # Botón deshacer
 
-    if y >= ALTO_TABLERO and 650 <= x <= 770:
+    if 840 <= x <= 1065 and 520 <= y <= 575:
 
         juego.undo()
 
@@ -449,10 +591,7 @@ def manejar_clic(posicion):
 
     # Ignorar clics fuera del tablero
 
-    if y >= ALTO_TABLERO:
-        return
-
-    if not (0 <= x < ANCHO and 0 <= y < ALTO_TABLERO):
+    if not (0 <= x < ANCHO_TABLERO and 0 <= y < ALTO_TABLERO):
         return
 
     fila = y // TAM_CASILLA
@@ -558,6 +697,8 @@ def ejecutar_juego():
                 if evento.button == 1:
 
                     manejar_clic(evento.pos)
+
+        VENTANA.fill(FONDO)
 
         dibujar_tablero()
         dibujar_seleccion()

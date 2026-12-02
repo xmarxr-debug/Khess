@@ -1,0 +1,463 @@
+import pygame
+from game import Game
+
+
+# -----------------------------
+# CONFIGURACIÓN DE LA VENTANA
+# -----------------------------
+
+pygame.init()
+
+ANCHO = 800
+ALTO_TABLERO = 800
+ALTO_PANEL = 100
+ALTO = ALTO_TABLERO + ALTO_PANEL
+TAM_CASILLA = 100
+
+VENTANA = pygame.display.set_mode((ANCHO, ALTO))
+pygame.display.set_caption("Juego de Ajedrez")
+
+RELOJ = pygame.time.Clock()
+
+FUENTE = pygame.font.SysFont("segoeuisymbol", 65)
+FUENTE_PANEL = pygame.font.SysFont("Arial", 25)
+FUENTE_MENU = pygame.font.SysFont("Arial", 24)
+
+# Colores
+BLANCO = (240, 217, 181)
+MARRON = (181, 136, 99)
+VERDE = (120, 180, 100)
+AMARILLO = (255, 230, 100)
+NEGRO = (30, 30, 30)
+GRIS = (210, 210, 210)
+AZUL = (80, 130, 200)
+
+# Símbolos de las piezas
+SIMBOLOS = {
+    "wK": "\u2654",
+    "wQ": "\u2655",
+    "wR": "\u2656",
+    "wB": "\u2657",
+    "wN": "\u2658",
+    "wP": "\u2659",
+    "bK": "\u265A",
+    "bQ": "\u265B",
+    "bR": "\u265C",
+    "bB": "\u265D",
+    "bN": "\u265E",
+    "bP": "\u265F"
+}
+
+
+# -----------------------------
+# VARIABLES DEL JUEGO
+# -----------------------------
+
+juego = Game()
+
+seleccionada = None
+movimientos_legales = []
+
+promocion_pendiente = None
+opciones_promocion = ["Q", "R", "B", "N"]
+
+
+# -----------------------------
+# DIBUJAR TABLERO
+# -----------------------------
+
+def dibujar_tablero():
+
+    for fila in range(8):
+        for columna in range(8):
+
+            color = BLANCO if (fila + columna) % 2 == 0 else MARRON
+
+            pygame.draw.rect(
+                VENTANA,
+                color,
+                (
+                    columna * TAM_CASILLA,
+                    fila * TAM_CASILLA,
+                    TAM_CASILLA,
+                    TAM_CASILLA
+                )
+            )
+
+
+# -----------------------------
+# DIBUJAR PIEZAS
+# -----------------------------
+
+def dibujar_piezas():
+
+    for fila in range(8):
+        for columna in range(8):
+
+            pieza = juego.get_piece(fila, columna)
+
+            if pieza is not None:
+
+                simbolo = SIMBOLOS.get(pieza)
+
+                if simbolo:
+                    texto = FUENTE.render(
+                        simbolo,
+                        True,
+                        NEGRO
+                    )
+
+                    rect = texto.get_rect(
+                        center=(
+                            columna * TAM_CASILLA + TAM_CASILLA // 2,
+                            fila * TAM_CASILLA + TAM_CASILLA // 2
+                        )
+                    )
+
+                    VENTANA.blit(texto, rect)
+
+
+# -----------------------------
+# DIBUJAR SELECCIÓN
+# -----------------------------
+
+def dibujar_seleccion():
+
+    if seleccionada is not None:
+
+        fila, columna = seleccionada
+
+        pygame.draw.rect(
+            VENTANA,
+            AMARILLO,
+            (
+                columna * TAM_CASILLA,
+                fila * TAM_CASILLA,
+                TAM_CASILLA,
+                TAM_CASILLA
+            ),
+            5
+        )
+
+    for fila, columna in movimientos_legales:
+
+        pygame.draw.circle(
+            VENTANA,
+            VERDE,
+            (
+                columna * TAM_CASILLA + TAM_CASILLA // 2,
+                fila * TAM_CASILLA + TAM_CASILLA // 2
+            ),
+            10
+        )
+
+
+# -----------------------------
+# DIBUJAR PANEL INFERIOR
+# -----------------------------
+
+def dibujar_interfaz():
+
+    pygame.draw.rect(
+        VENTANA,
+        GRIS,
+        (0, ALTO_TABLERO, ANCHO, ALTO_PANEL)
+    )
+
+    turno = juego.get_turn()
+
+    if turno == "w":
+        texto_turno = "Turno: Blancas"
+    else:
+        texto_turno = "Turno: Negras"
+
+    texto = FUENTE_PANEL.render(
+        texto_turno,
+        True,
+        NEGRO
+    )
+
+    VENTANA.blit(texto, (30, 835))
+
+    # Botón deshacer
+    pygame.draw.rect(
+        VENTANA,
+        AZUL,
+        (650, 820, 120, 50),
+        border_radius=8
+    )
+
+    texto_deshacer = FUENTE_PANEL.render(
+        "Deshacer",
+        True,
+        NEGRO
+    )
+
+    VENTANA.blit(
+        texto_deshacer,
+        (660, 832)
+    )
+
+
+# -----------------------------
+# MENÚ DE PROMOCIÓN
+# -----------------------------
+
+def dibujar_menu_promocion():
+
+    if promocion_pendiente is None:
+        return
+
+    # Fondo del menú
+    pygame.draw.rect(
+        VENTANA,
+        (245, 245, 245),
+        (180, 300, 440, 200),
+        border_radius=12
+    )
+
+    pygame.draw.rect(
+        VENTANA,
+        NEGRO,
+        (180, 300, 440, 200),
+        3,
+        border_radius=12
+    )
+
+    titulo = FUENTE_MENU.render(
+        "Elige una pieza",
+        True,
+        NEGRO
+    )
+
+    VENTANA.blit(
+        titulo,
+        (300, 320)
+    )
+
+    nombres = {
+        "Q": "Reina",
+        "R": "Torre",
+        "B": "Alfil",
+        "N": "Caballo"
+    }
+
+    for i, tipo in enumerate(opciones_promocion):
+
+        x = 205 + i * 100
+
+        pygame.draw.rect(
+            VENTANA,
+            GRIS,
+            (x, 375, 70, 90),
+            border_radius=8
+        )
+
+        pygame.draw.rect(
+            VENTANA,
+            NEGRO,
+            (x, 375, 70, 90),
+            2,
+            border_radius=8
+        )
+
+        texto_pieza = FUENTE.render(
+            SIMBOLOS["w" + tipo],
+            True,
+            NEGRO
+        )
+
+        rect_pieza = texto_pieza.get_rect(
+            center=(x + 35, 410)
+        )
+
+        VENTANA.blit(
+            texto_pieza,
+            rect_pieza
+        )
+
+        texto_nombre = pygame.font.SysFont(
+            "Arial",
+            13
+        ).render(
+            nombres[tipo],
+            True,
+            NEGRO
+        )
+
+        rect_nombre = texto_nombre.get_rect(
+            center=(x + 35, 450)
+        )
+
+        VENTANA.blit(
+            texto_nombre,
+            rect_nombre
+        )
+
+
+# -----------------------------
+# MANEJAR CLICS
+# -----------------------------
+
+def manejar_clic(posicion):
+
+    global seleccionada
+    global movimientos_legales
+    global promocion_pendiente
+
+    x, y = posicion
+
+    # Si hay una promoción pendiente,
+    # esperamos que el jugador elija una pieza.
+
+    if promocion_pendiente is not None:
+
+        if 375 <= y <= 465:
+
+            for i, tipo in enumerate(opciones_promocion):
+
+                inicio_x = 205 + i * 100
+                final_x = inicio_x + 70
+
+                if inicio_x <= x <= final_x:
+
+                    inicio, destino, pieza = promocion_pendiente
+
+                    juego.make_move(
+                        inicio,
+                        destino,
+                        promotion=tipo
+                    )
+
+                    promocion_pendiente = None
+                    seleccionada = None
+                    movimientos_legales = []
+
+                    return
+
+        return
+
+    # Botón deshacer
+    if y >= ALTO_TABLERO:
+
+        if 650 <= x <= 770 and 820 <= y <= 870:
+
+            juego.undo()
+
+            seleccionada = None
+            movimientos_legales = []
+
+        return
+
+    # Convertir posición del mouse a casilla
+    columna = x // TAM_CASILLA
+    fila = y // TAM_CASILLA
+
+    casilla = (fila, columna)
+
+    # Si no hay una pieza seleccionada
+    if seleccionada is None:
+
+        pieza = juego.get_piece(fila, columna)
+
+        if pieza is not None:
+
+            if pieza[0] == juego.get_turn():
+
+                seleccionada = casilla
+
+                movimientos_legales = juego.get_legal_moves(
+                    seleccionada
+                )
+
+    else:
+
+        # Si se selecciona otra pieza propia
+        pieza = juego.get_piece(fila, columna)
+
+        if pieza is not None and pieza[0] == juego.get_turn():
+
+            seleccionada = casilla
+
+            movimientos_legales = juego.get_legal_moves(
+                seleccionada
+            )
+
+            return
+
+        # Si el movimiento es legal
+        if casilla in movimientos_legales:
+
+            pieza_seleccionada = juego.get_piece(
+                seleccionada[0],
+                seleccionada[1]
+            )
+
+            # Comprobar si el peón llega a la última fila
+            if pieza_seleccionada is not None and pieza_seleccionada[1] == "P":
+
+                es_promocion_blanca = (
+                    pieza_seleccionada[0] == "w" and fila == 0
+                )
+
+                es_promocion_negra = (
+                    pieza_seleccionada[0] == "b" and fila == 7
+                )
+
+                if es_promocion_blanca or es_promocion_negra:
+
+                    promocion_pendiente = (
+                        seleccionada,
+                        casilla,
+                        pieza_seleccionada
+                    )
+
+                    return
+
+            juego.make_move(
+                seleccionada,
+                casilla
+            )
+
+        seleccionada = None
+        movimientos_legales = []
+
+
+# -----------------------------
+# EJECUTAR JUEGO
+# -----------------------------
+
+def ejecutar_juego():
+
+    global seleccionada
+    global movimientos_legales
+    global promocion_pendiente
+
+    ejecutando = True
+
+    while ejecutando:
+
+        for evento in pygame.event.get():
+
+            if evento.type == pygame.QUIT:
+
+                ejecutando = False
+
+            elif evento.type == pygame.MOUSEBUTTONDOWN:
+
+                if evento.button == 1:
+
+                    manejar_clic(evento.pos)
+
+        # Dibujar elementos
+        dibujar_tablero()
+        dibujar_seleccion()
+        dibujar_piezas()
+        dibujar_interfaz()
+        dibujar_menu_promocion()
+
+        pygame.display.flip()
+
+        RELOJ.tick(60)
+
+    pygame.quit()
