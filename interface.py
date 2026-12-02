@@ -1,45 +1,85 @@
+"""Interfaz gráfica de KHESS.
+
+La lógica de la partida vive en game.py y en los módulos de reglas.
+Este archivo solo se encarga de la presentación y de traducir los clics.
+"""
 
 import pygame
+
 from game import Game
+import piezas_arte
+import tema
 
 
-# -----------------------------
-# CONFIGURACIÓN
-# -----------------------------
+# ---------------------------------------------------------------------------
+# Configuración de ventana y layout
+# ---------------------------------------------------------------------------
 
 pygame.init()
 
-ANCHO = 800
-ALTO_TABLERO = 800
-ALTO_PANEL = 100
-TAM_CASILLA = 100
+ANCHO = 1100
+ALTO = 720
 
-VENTANA = pygame.display.set_mode(
-    (ANCHO, ALTO_TABLERO + ALTO_PANEL)
-)
+MARGEN = 20
 
-pygame.display.set_caption("Juego de Ajedrez")
+TABLERO_X = 20
+TABLERO_Y = 20
+ANCHO_TABLERO = 680
+ALTO_TABLERO = 680
+TAM_CASILLA = 85
 
+ANCHO_PANEL = 360
+PANEL_X = 720
+PANEL_Y = 12
+PANEL_ALTO = 696
+
+PANEL_INNER_X = PANEL_X + 24
+PANEL_INNER_W = ANCHO_PANEL - 48
+
+TARJETA_TABLERO = pygame.Rect(12, 12, 696, 696)
+TARJETA_PANEL = pygame.Rect(PANEL_X, PANEL_Y, ANCHO_PANEL, PANEL_ALTO)
+
+VENTANA = pygame.display.set_mode((ANCHO, ALTO))
+pygame.display.set_caption("KHESS | Ajedrez")
 RELOJ = pygame.time.Clock()
 
-BLANCO = (240, 217, 181)
-MARRON = (181, 136, 99)
-VERDE = (100, 180, 100)
-AMARILLO = (240, 220, 70)
-NEGRO = (30, 30, 30)
-GRIS = (210, 210, 210)
-ROJO = (200, 70, 70)
-BLANCO_MENU = (245, 245, 245)
+# Paleta. Los nombres históricos se conservan como alias.
+BLANCO = tema.TABLERO_CLARO
+MARRON = tema.TABLERO_OSCURO
+VERDE = tema.EXITO
+AMARILLO = tema.ACENTO
+NEGRO = tema.NEGRO
+GRIS = tema.PANEL_ALT
+ROJO = tema.ALERTA
+BLANCO_MENU = tema.PANEL
 
-FUENTE_PIEZAS = pygame.font.SysFont("segoeuisymbol", 76)
-FUENTE = pygame.font.SysFont("arial", 25)
-FUENTE_PEQUENA = pygame.font.SysFont("arial", 18)
-FUENTE_MENU = pygame.font.SysFont("arial", 23)
+FONDO = tema.FONDO
+PANEL = tema.PANEL
+TEXTO = tema.TEXTO
+TEXTO_SUAVE = tema.TEXTO_SUAVE
+BORDE = tema.BORDE
+
+# Tipografía. Las fuentes se crean una sola vez.
+FUENTE_PIEZAS = pygame.font.SysFont(
+    "segoeuisymbol,segoeuisl,dejavusans", 70
+)
+FUENTE_PIEZAS_MENU = pygame.font.SysFont(
+    "segoeuisymbol,segoeuisl,dejavusans", 44
+)
+FUENTE = tema.fuente("ui", 18)
+FUENTE_PEQUENA = tema.fuente("ui", 11)
+FUENTE_MENU = tema.fuente("ui", 18)
+FUENTE_TITULO = tema.fuente("marca", 30)
+FUENTE_ETIQUETA = tema.fuente("ui", 9)
+FUENTE_NOMBRE = tema.fuente("ui", 16)
+FUENTE_BOTON = tema.fuente("ui", 15)
+FUENTE_HISTORIAL = tema.fuente("mono", 12)
+FUENTE_COORDENADA = tema.fuente("ui", 9)
 
 
-# -----------------------------
-# SÍMBOLOS DE LAS PIEZAS
-# -----------------------------
+# ---------------------------------------------------------------------------
+# Símbolos de las piezas
+# ---------------------------------------------------------------------------
 
 SIMBOLOS = {
     "wK": "\u2654",
@@ -57,9 +97,9 @@ SIMBOLOS = {
 }
 
 
-# -----------------------------
-# ESTADO DE LA INTERFAZ
-# -----------------------------
+# ---------------------------------------------------------------------------
+# Estado de la interfaz
+# ---------------------------------------------------------------------------
 
 juego = Game()
 
@@ -78,11 +118,73 @@ nombres_promocion = {
 }
 
 
-# -----------------------------
-# DIBUJAR TABLERO
-# -----------------------------
+# ---------------------------------------------------------------------------
+# Zonas de clic centralizadas
+# ---------------------------------------------------------------------------
+
+ZONA_TABLERO = pygame.Rect(
+    TABLERO_X,
+    TABLERO_Y,
+    ANCHO_TABLERO,
+    ALTO_TABLERO
+)
+
+ZONA_REINICIAR = pygame.Rect(
+    PANEL_INNER_X,
+    552,
+    PANEL_INNER_W,
+    46
+)
+
+ZONA_DESHACER = pygame.Rect(
+    PANEL_INNER_X,
+    606,
+    PANEL_INNER_W,
+    42
+)
+
+ZONAS_PROMOCION = [
+    pygame.Rect(192 + indice * 88, 312, 72, 92)
+    for indice in range(4)
+]
+
+ZONAS = {
+    "tablero": ZONA_TABLERO,
+    "reiniciar": ZONA_REINICIAR,
+    "deshacer": ZONA_DESHACER,
+    "promocion": ZONAS_PROMOCION,
+}
+
+
+# ---------------------------------------------------------------------------
+# Utilidades de dibujo
+# ---------------------------------------------------------------------------
+
+def _centro_casilla(fila, columna):
+    """Devuelve el centro en píxeles de una casilla."""
+    return (
+        TABLERO_X + columna * TAM_CASILLA + TAM_CASILLA // 2,
+        TABLERO_Y + fila * TAM_CASILLA + TAM_CASILLA // 2
+    )
+
+
+# ---------------------------------------------------------------------------
+# Dibujar tablero
+# ---------------------------------------------------------------------------
 
 def dibujar_tablero():
+    """Dibuja el marco, las casillas y las coordenadas del tablero."""
+
+    tema.dibujar_tarjeta(
+        VENTANA,
+        TARJETA_TABLERO,
+        tema.MARCO,
+        radio=18,
+        borde=None,
+        sombra=True,
+        alpha_sombra=34,
+        dy=6
+    )
 
     for fila in range(8):
         for columna in range(8):
@@ -97,136 +199,361 @@ def dibujar_tablero():
                 VENTANA,
                 color,
                 (
-                    columna * TAM_CASILLA,
-                    fila * TAM_CASILLA,
+                    TABLERO_X + columna * TAM_CASILLA,
+                    TABLERO_Y + fila * TAM_CASILLA,
                     TAM_CASILLA,
                     TAM_CASILLA
                 )
             )
 
+    # Borde interior fino que separa las casillas del marco.
+    pygame.draw.rect(
+        VENTANA,
+        tema.MARCO,
+        (TABLERO_X, TABLERO_Y, ANCHO_TABLERO, ALTO_TABLERO),
+        1
+    )
 
-# -----------------------------
-# DIBUJAR PIEZAS
-# -----------------------------
+    dibujar_coordenadas()
+
+
+def dibujar_coordenadas():
+    """Dibuja las letras y los números en los bordes del tablero."""
+
+    for columna in range(8):
+
+        letra = chr(ord("a") + columna)
+        fila = 7
+
+        color = (
+            tema.MARCO
+            if (fila + columna) % 2 == 0
+            else tema.TABLERO_CLARO
+        )
+
+        tema.texto(
+            VENTANA,
+            letra,
+            FUENTE_COORDENADA,
+            color,
+            (
+                TABLERO_X + columna * TAM_CASILLA + TAM_CASILLA - 5,
+                TABLERO_Y + fila * TAM_CASILLA + TAM_CASILLA - 4
+            ),
+            alinear="bottomright"
+        )
+
+    for fila in range(8):
+
+        color = (
+            tema.MARCO
+            if fila % 2 == 0
+            else tema.TABLERO_CLARO
+        )
+
+        tema.texto(
+            VENTANA,
+            str(8 - fila),
+            FUENTE_COORDENADA,
+            color,
+            (
+                TABLERO_X + 5,
+                TABLERO_Y + fila * TAM_CASILLA + 4
+            ),
+            alinear="topleft"
+        )
+
+
+# ---------------------------------------------------------------------------
+# Dibujar piezas
+# ---------------------------------------------------------------------------
 
 def dibujar_piezas():
+    """Dibuja las piezas Staunton vectoriales sobre el tablero."""
 
     for fila in range(8):
         for columna in range(8):
 
             pieza = juego.get_piece(fila, columna)
 
-            if pieza is not None:
+            if pieza is None:
+                continue
 
-                simbolo = SIMBOLOS.get(pieza, "?")
+            imagen = piezas_arte.superficie_pieza(
+                pieza,
+                TAM_CASILLA
+            )
 
-                imagen = FUENTE_PIEZAS.render(
-                    simbolo,
-                    True,
-                    NEGRO
-                )
+            rectangulo = imagen.get_rect(
+                center=_centro_casilla(fila, columna)
+            )
 
-                rectangulo = imagen.get_rect(
-                    center=(
-                        columna * TAM_CASILLA + TAM_CASILLA // 2,
-                        fila * TAM_CASILLA + TAM_CASILLA // 2
-                    )
-                )
-
-                VENTANA.blit(imagen, rectangulo)
+            VENTANA.blit(imagen, rectangulo)
 
 
-# -----------------------------
-# DIBUJAR SELECCIÓN Y MOVIMIENTOS
-# -----------------------------
+# ---------------------------------------------------------------------------
+# Dibujar selección y movimientos
+# ---------------------------------------------------------------------------
 
 def dibujar_seleccion():
+    """Resalta la casilla seleccionada y sus destinos legales."""
 
-    if seleccionada is not None:
+    if seleccionada is None:
+        return
 
-        fila, columna = seleccionada
+    fila, columna = seleccionada
 
-        pygame.draw.rect(
-            VENTANA,
-            AMARILLO,
-            (
-                columna * TAM_CASILLA,
-                fila * TAM_CASILLA,
-                TAM_CASILLA,
-                TAM_CASILLA
-            ),
-            5
-        )
+    rectangulo = pygame.Rect(
+        TABLERO_X + columna * TAM_CASILLA,
+        TABLERO_Y + fila * TAM_CASILLA,
+        TAM_CASILLA,
+        TAM_CASILLA
+    )
 
-        for destino in movimientos_legales:
-
-            fila_destino, columna_destino = destino
-
-            centro = (
-                columna_destino * TAM_CASILLA + TAM_CASILLA // 2,
-                fila_destino * TAM_CASILLA + TAM_CASILLA // 2
-            )
-
-            pieza_destino = juego.get_piece(
-                fila_destino,
-                columna_destino
-            )
-
-            if pieza_destino is None:
-
-                pygame.draw.circle(
-                    VENTANA,
-                    VERDE,
-                    centro,
-                    12
-                )
-
-            else:
-
-                pygame.draw.circle(
-                    VENTANA,
-                    ROJO,
-                    centro,
-                    43,
-                    5
-                )
-
-
-# -----------------------------
-# PANEL INFERIOR
-# -----------------------------
-
-def dibujar_interfaz():
+    VENTANA.blit(
+        tema.capa_alpha(
+            rectangulo.w,
+            rectangulo.h,
+            (*tema.SELECCION, 70)
+        ),
+        rectangulo.topleft
+    )
 
     pygame.draw.rect(
         VENTANA,
-        GRIS,
-        (0, ALTO_TABLERO, ANCHO, ALTO_PANEL)
+        tema.ACENTO,
+        rectangulo,
+        2,
+        border_radius=2
+    )
+
+    for destino in movimientos_legales:
+
+        fila_destino, columna_destino = destino
+
+        centro = _centro_casilla(
+            fila_destino,
+            columna_destino
+        )
+
+        pieza_destino = juego.get_piece(
+            fila_destino,
+            columna_destino
+        )
+
+        if pieza_destino is None:
+
+            pygame.draw.circle(
+                VENTANA,
+                tema.EXITO,
+                centro,
+                7
+            )
+
+        else:
+
+            pygame.draw.circle(
+                VENTANA,
+                tema.ALERTA,
+                centro,
+                30,
+                3
+            )
+
+
+# ---------------------------------------------------------------------------
+# Panel lateral
+# ---------------------------------------------------------------------------
+
+def dibujar_interfaz():
+    """Dibuja la tarjeta del panel y todo su contenido."""
+
+    tema.dibujar_tarjeta(
+        VENTANA,
+        TARJETA_PANEL,
+        tema.PANEL,
+        radio=18,
+        borde=tema.BORDE,
+        sombra=False
+    )
+
+    estado = juego.get_status()
+
+    dibujar_cabecera()
+    dibujar_turno(estado)
+    dibujar_estado(estado)
+    dibujar_historial()
+    dibujar_botones()
+    dibujar_pie()
+
+
+def dibujar_cabecera():
+    """Marca y subtítulo del panel."""
+
+    tema.texto(
+        VENTANA,
+        "KHESS",
+        FUENTE_TITULO,
+        tema.TEXTO,
+        (PANEL_INNER_X, 42)
+    )
+
+    tema.texto(
+        VENTANA,
+        "A J E D R E Z",
+        FUENTE_ETIQUETA,
+        tema.TEXTO_SUAVE,
+        (PANEL_INNER_X + 1, 82)
+    )
+
+    pygame.draw.line(
+        VENTANA,
+        tema.BORDE,
+        (PANEL_INNER_X, 110),
+        (PANEL_INNER_X + PANEL_INNER_W, 110),
+        1
+    )
+
+
+def dibujar_turno(estado=None):
+    """Muestra las dos filas de jugadores y resalta el turno activo."""
+
+    if estado is None:
+        estado = juego.get_status()
+
+    partida_activa = estado["status"] in ("playing", "check")
+
+    tema.texto(
+        VENTANA,
+        "TURNO",
+        FUENTE_ETIQUETA,
+        tema.TEXTO_SUAVE,
+        (PANEL_INNER_X, 132)
     )
 
     turno = juego.get_turn()
 
-    nombre_turno = (
-        "Blancas"
-        if turno == "w"
-        else "Negras"
+    jugadores = (
+        ("b", "Negras"),
+        ("w", "Blancas")
     )
 
-    texto_turno = FUENTE.render(
-        "Turno: " + nombre_turno,
-        True,
-        NEGRO
-    )
+    for indice, (color, nombre) in enumerate(jugadores):
 
-    VENTANA.blit(texto_turno, (30, 815))
+        y = 150 + indice * 50
 
-    estado = juego.get_status()
-    mensaje = ""
+        rectangulo = pygame.Rect(
+            PANEL_INNER_X,
+            y,
+            PANEL_INNER_W,
+            44
+        )
 
-    if estado["status"] == "check":
+        activo = partida_activa and turno == color
+
+        if activo:
+
+            pygame.draw.rect(
+                VENTANA,
+                tema.PANEL_ALT,
+                rectangulo,
+                border_radius=10
+            )
+
+            pygame.draw.rect(
+                VENTANA,
+                tema.ACENTO,
+                (
+                    rectangulo.x,
+                    rectangulo.y + 8,
+                    3,
+                    rectangulo.h - 16
+                ),
+                border_radius=2
+            )
+
+        centro_y = rectangulo.centery
+        centro_x = rectangulo.x + 14
+
+        if color == "w":
+
+            pygame.draw.circle(
+                VENTANA,
+                tema.BLANCO_PIEZA,
+                (centro_x, centro_y),
+                6
+            )
+
+            pygame.draw.circle(
+                VENTANA,
+                tema.CONTORNO_BLANCO,
+                (centro_x, centro_y),
+                6,
+                1
+            )
+
+        else:
+
+            pygame.draw.circle(
+                VENTANA,
+                tema.NEGRO_PIEZA,
+                (centro_x, centro_y),
+                6
+            )
+
+            pygame.draw.circle(
+                VENTANA,
+                tema.CONTORNO_NEGRO,
+                (centro_x, centro_y),
+                6,
+                1
+            )
+
+        tema.texto(
+            VENTANA,
+            nombre,
+            FUENTE_NOMBRE,
+            tema.TEXTO if activo else tema.TEXTO_SUAVE,
+            (rectangulo.x + 26, centro_y),
+            alinear="midleft"
+        )
+
+        if not partida_activa:
+            etiqueta = "FIN"
+        elif activo:
+            etiqueta = "EN TURNO"
+        else:
+            etiqueta = "EN ESPERA"
+
+        tema.texto(
+            VENTANA,
+            etiqueta,
+            FUENTE_ETIQUETA,
+            tema.ACENTO_OSCURO if activo else tema.TEXTO_TENUE,
+            (rectangulo.right - 12, centro_y),
+            alinear="midright"
+        )
+
+
+def dibujar_estado(estado=None):
+    """Muestra el estado de la partida en una píldora semántica."""
+
+    if estado is None:
+        estado = juego.get_status()
+
+    status = estado["status"]
+
+    mensaje = "Partida en curso"
+    color = tema.EXITO
+    fondo = tema.EXITO_FONDO
+
+    if status == "check":
+
         mensaje = "Jaque"
+        color = tema.ALERTA
+        fondo = tema.ALERTA_FONDO
 
-    elif estado["status"] == "checkmate":
+    elif status == "checkmate":
 
         ganador = (
             "Blancas"
@@ -234,141 +561,414 @@ def dibujar_interfaz():
             else "Negras"
         )
 
-        mensaje = "Jaque mate. Ganan " + ganador
+        mensaje = "Ganan " + ganador
+        color = tema.ALERTA
+        fondo = tema.ALERTA_FONDO
 
-    elif estado["status"] == "stalemate":
+    elif status == "stalemate":
+
         mensaje = "Tablas por ahogado"
+        color = tema.ACENTO_OSCURO
+        fondo = tema.PANEL_ALT
 
-    elif estado["status"] == "draw":
+    elif status == "draw":
+
         mensaje = "Partida en tablas"
+        color = tema.ACENTO_OSCURO
+        fondo = tema.PANEL_ALT
 
-    if mensaje:
+    tema.texto(
+        VENTANA,
+        "ESTADO",
+        FUENTE_ETIQUETA,
+        tema.TEXTO_SUAVE,
+        (PANEL_INNER_X, 266)
+    )
 
-        texto_estado = FUENTE_PEQUENA.render(
-            mensaje,
-            True,
-            ROJO
+    pildora = pygame.Rect(
+        PANEL_INNER_X,
+        282,
+        PANEL_INNER_W,
+        46
+    )
+
+    pygame.draw.rect(
+        VENTANA,
+        fondo,
+        pildora,
+        border_radius=12
+    )
+
+    pygame.draw.rect(
+        VENTANA,
+        tema.BORDE,
+        pildora,
+        1,
+        border_radius=12
+    )
+
+    pygame.draw.circle(
+        VENTANA,
+        color,
+        (pildora.x + 18, pildora.centery),
+        5
+    )
+
+    tema.texto(
+        VENTANA,
+        mensaje,
+        FUENTE,
+        color,
+        (pildora.x + 32, pildora.centery),
+        alinear="midleft"
+    )
+
+
+def notacion_movimiento(movimiento):
+    """Convierte un movimiento del historial en notación algebraica breve."""
+
+    if not movimiento:
+        return ""
+
+    if movimiento.get("castling"):
+
+        return (
+            "O-O"
+            if movimiento["end"][1] == 6
+            else "O-O-O"
         )
 
-        VENTANA.blit(texto_estado, (30, 855))
+    pieza = movimiento.get("piece") or ""
 
-    # Botón reiniciar
+    tipo = pieza[1] if len(pieza) > 1 else ""
 
-    pygame.draw.rect(
+    letra = {
+        "K": "R",
+        "Q": "D",
+        "R": "T",
+        "B": "A",
+        "N": "C",
+        "P": ""
+    }.get(tipo, "")
+
+    captura = "x" if movimiento.get("captured") else ""
+
+    fila, columna = movimiento["end"]
+
+    destino = f"{chr(ord('a') + columna)}{8 - fila}"
+
+    promocion = ""
+
+    if movimiento.get("promotion"):
+
+        codigo = movimiento["promotion"]
+
+        promocion = "=" + {
+            "Q": "D",
+            "R": "T",
+            "B": "A",
+            "N": "C"
+        }.get(
+            codigo[1] if len(codigo) > 1 else "",
+            ""
+        )
+
+    return f"{letra}{captura}{destino}{promocion}"
+
+
+def dibujar_historial():
+    """Dibuja las últimas cinco filas del historial de movimientos."""
+
+    tema.texto(
         VENTANA,
-        (100, 160, 100),
-        (490, 820, 130, 50),
-        border_radius=8
+        "MOVIMIENTOS",
+        FUENTE_ETIQUETA,
+        tema.TEXTO_SUAVE,
+        (PANEL_INNER_X, 368)
     )
 
-    texto_reiniciar = FUENTE.render(
-        "Reiniciar",
-        True,
-        NEGRO
-    )
-
-    VENTANA.blit(texto_reiniciar, (505, 830))
-
-    # Botón deshacer
-
-    pygame.draw.rect(
+    tema.texto(
         VENTANA,
-        (180, 180, 180),
-        (650, 820, 120, 50),
-        border_radius=8
+        "N.º",
+        FUENTE_ETIQUETA,
+        tema.TEXTO_SUAVE,
+        (PANEL_INNER_X, 390)
     )
 
-    texto_deshacer = FUENTE.render(
+    tema.texto(
+        VENTANA,
+        "BLANCAS",
+        FUENTE_ETIQUETA,
+        tema.TEXTO_SUAVE,
+        (PANEL_INNER_X + 34, 390)
+    )
+
+    tema.texto(
+        VENTANA,
+        "NEGRAS",
+        FUENTE_ETIQUETA,
+        tema.TEXTO_SUAVE,
+        (PANEL_INNER_X + 172, 390)
+    )
+
+    historial = juego.get_history()
+
+    if not historial:
+
+        tema.texto(
+            VENTANA,
+            "Sin movimientos todavía",
+            FUENTE_PEQUENA,
+            tema.TEXTO_SUAVE,
+            (PANEL_INNER_X, 414)
+        )
+
+        return
+
+    filas = []
+
+    for indice in range(0, len(historial), 2):
+
+        blanca = historial[indice]
+
+        negra = (
+            historial[indice + 1]
+            if indice + 1 < len(historial)
+            else None
+        )
+
+        filas.append((
+            indice // 2 + 1,
+            blanca,
+            negra
+        ))
+
+    filas = filas[-5:]
+
+    for posicion, (numero, blanca, negra) in enumerate(filas):
+
+        y = 412 + posicion * 23
+
+        tema.texto(
+            VENTANA,
+            f"{numero}.",
+            FUENTE_HISTORIAL,
+            tema.TEXTO_TENUE,
+            (PANEL_INNER_X, y)
+        )
+
+        tema.texto(
+            VENTANA,
+            notacion_movimiento(blanca),
+            FUENTE_HISTORIAL,
+            tema.TEXTO,
+            (PANEL_INNER_X + 34, y)
+        )
+
+        if negra is not None:
+
+            tema.texto(
+                VENTANA,
+                notacion_movimiento(negra),
+                FUENTE_HISTORIAL,
+                tema.TEXTO,
+                (PANEL_INNER_X + 172, y)
+            )
+
+
+def dibujar_botones():
+    """Dibuja los botones de nueva partida y deshacer."""
+
+    mouse = pygame.mouse.get_pos()
+
+    dibujar_boton(
+        ZONAS["reiniciar"],
+        "Nueva partida",
+        primario=True,
+        mouse=mouse
+    )
+
+    dibujar_boton(
+        ZONAS["deshacer"],
         "Deshacer",
-        True,
-        NEGRO
+        primario=False,
+        mouse=mouse,
+        deshabilitado=not juego.get_history()
     )
 
-    VENTANA.blit(texto_deshacer, (655, 830))
+
+def dibujar_boton(rectangulo, etiqueta, primario, mouse, deshabilitado=False):
+    """Dibuja un botón con estado hover y, si aplica, deshabilitado."""
+
+    hover = rectangulo.collidepoint(mouse) and not deshabilitado
+
+    if primario:
+
+        fondo = tema.ACENTO_OSCURO if hover else tema.TEXTO
+
+        pygame.draw.rect(
+            VENTANA,
+            fondo,
+            rectangulo,
+            border_radius=12
+        )
+
+        color_texto = tema.PANEL
+
+    else:
+
+        if hover:
+
+            pygame.draw.rect(
+                VENTANA,
+                tema.PANEL_ALT,
+                rectangulo,
+                border_radius=10
+            )
+
+        borde = (
+            tema.BORDE
+            if deshabilitado
+            else (tema.ACENTO if hover else tema.BORDE_FUERTE)
+        )
+
+        pygame.draw.rect(
+            VENTANA,
+            borde,
+            rectangulo,
+            1,
+            border_radius=10
+        )
+
+        color_texto = (
+            tema.TEXTO_TENUE
+            if deshabilitado
+            else tema.TEXTO
+        )
+
+    tema.texto(
+        VENTANA,
+        etiqueta,
+        FUENTE_BOTON,
+        color_texto,
+        rectangulo.center,
+        alinear="center"
+    )
 
 
-# -----------------------------
-# MENÚ DE PROMOCIÓN
-# -----------------------------
+def dibujar_pie():
+    """Pie discreto del panel."""
+
+    pygame.draw.line(
+        VENTANA,
+        tema.BORDE,
+        (PANEL_INNER_X, 664),
+        (PANEL_INNER_X + PANEL_INNER_W, 664),
+        1
+    )
+
+    tema.texto(
+        VENTANA,
+        "KHESS · 2026",
+        FUENTE_ETIQUETA,
+        tema.TEXTO_TENUE,
+        (PANEL_INNER_X + PANEL_INNER_W // 2, 674),
+        alinear="midtop"
+    )
+
+
+# ---------------------------------------------------------------------------
+# Menú de promoción
+# ---------------------------------------------------------------------------
 
 def dibujar_menu_promocion():
+    """Dibuja el modal de promoción centrado sobre el tablero."""
 
     if promocion_pendiente is None:
         return
 
     color_jugador = promocion_pendiente[2][0]
 
-    pygame.draw.rect(
-        VENTANA,
-        NEGRO,
-        (175, 295, 450, 210),
-        border_radius=12
+    VENTANA.blit(
+        tema.capa_alpha(
+            ANCHO_TABLERO,
+            ALTO_TABLERO,
+            (20, 15, 10, 110)
+        ),
+        (TABLERO_X, TABLERO_Y)
     )
 
-    pygame.draw.rect(
+    tarjeta = pygame.Rect(160, 270, 400, 180)
+
+    tema.dibujar_tarjeta(
         VENTANA,
-        BLANCO_MENU,
-        (180, 300, 440, 200),
-        border_radius=10
+        tarjeta,
+        tema.PANEL,
+        radio=16,
+        borde=tema.BORDE,
+        sombra=True,
+        alpha_sombra=55,
+        dy=8
     )
 
-    titulo = FUENTE_MENU.render(
+    tema.texto(
+        VENTANA,
         "Elige una pieza",
-        True,
-        NEGRO
+        FUENTE_MENU,
+        tema.TEXTO,
+        (tarjeta.centerx, 284),
+        alinear="midtop"
     )
 
-    titulo_rect = titulo.get_rect(
-        center=(400, 335)
-    )
-
-    VENTANA.blit(titulo, titulo_rect)
+    mouse = pygame.mouse.get_pos()
 
     for indice, tipo in enumerate(opciones_promocion):
 
-        x = 205 + indice * 100
+        zona = ZONAS["promocion"][indice]
+
+        hover = zona.collidepoint(mouse)
 
         pygame.draw.rect(
             VENTANA,
-            (220, 220, 220),
-            (x, 375, 70, 90),
-            border_radius=8
+            tema.PANEL_ALT if hover else tema.TABLERO_CLARO,
+            zona,
+            border_radius=10
+        )
+
+        pygame.draw.rect(
+            VENTANA,
+            tema.ACENTO if hover else tema.BORDE,
+            zona,
+            1,
+            border_radius=10
         )
 
         pieza = color_jugador + tipo
 
-        simbolo = SIMBOLOS[pieza]
+        imagen = piezas_arte.superficie_pieza(pieza, 50)
 
-        imagen = FUENTE_PIEZAS.render(
-            simbolo,
-            True,
-            NEGRO
+        rectangulo_imagen = imagen.get_rect(
+            center=(zona.centerx, zona.y + 36)
         )
 
-        imagen_rect = imagen.get_rect(
-            center=(x + 35, 405)
-        )
+        VENTANA.blit(imagen, rectangulo_imagen)
 
-        VENTANA.blit(imagen, imagen_rect)
-
-        nombre = FUENTE_PEQUENA.render(
+        tema.texto(
+            VENTANA,
             nombres_promocion[tipo],
-            True,
-            NEGRO
+            FUENTE_PEQUENA,
+            tema.TEXTO_SUAVE,
+            (zona.centerx, zona.bottom - 12),
+            alinear="midbottom"
         )
 
-        nombre_rect = nombre.get_rect(
-            center=(x + 35, 445)
-        )
 
-        VENTANA.blit(nombre, nombre_rect)
-
-
-# -----------------------------
-# REALIZAR PROMOCIÓN
-# -----------------------------
+# ---------------------------------------------------------------------------
+# Realizar promoción
+# ---------------------------------------------------------------------------
 
 def completar_promocion(tipo):
+    """Completa la promoción pendiente con la pieza elegida."""
 
     global promocion_pendiente
     global seleccionada
@@ -392,11 +992,12 @@ def completar_promocion(tipo):
         movimientos_legales = []
 
 
-# -----------------------------
-# SELECCIONAR Y MOVER PIEZAS
-# -----------------------------
+# ---------------------------------------------------------------------------
+# Seleccionar y mover piezas
+# ---------------------------------------------------------------------------
 
 def manejar_clic(posicion):
+    """Traduce un clic a una acción del juego usando las zonas centralizadas."""
 
     global seleccionada
     global movimientos_legales
@@ -404,28 +1005,22 @@ def manejar_clic(posicion):
 
     x, y = posicion
 
-    # Si hay una promoción pendiente,
-    # solamente se permite elegir una pieza.
+    # Si hay una promoción pendiente, solo se permite elegir una pieza.
 
     if promocion_pendiente is not None:
 
-        if 375 <= y <= 465:
+        for tipo, zona in zip(opciones_promocion, ZONAS["promocion"]):
 
-            for indice, tipo in enumerate(opciones_promocion):
+            if zona.collidepoint(x, y):
 
-                izquierda = 205 + indice * 100
-                derecha = izquierda + 70
-
-                if izquierda <= x <= derecha:
-
-                    completar_promocion(tipo)
-                    return
+                completar_promocion(tipo)
+                return
 
         return
 
     # Botón reiniciar
 
-    if y >= ALTO_TABLERO and 490 <= x <= 620:
+    if ZONAS["reiniciar"].collidepoint(x, y):
 
         juego.reset()
 
@@ -437,7 +1032,7 @@ def manejar_clic(posicion):
 
     # Botón deshacer
 
-    if y >= ALTO_TABLERO and 650 <= x <= 770:
+    if ZONAS["deshacer"].collidepoint(x, y):
 
         juego.undo()
 
@@ -449,14 +1044,11 @@ def manejar_clic(posicion):
 
     # Ignorar clics fuera del tablero
 
-    if y >= ALTO_TABLERO:
+    if not ZONAS["tablero"].collidepoint(x, y):
         return
 
-    if not (0 <= x < ANCHO and 0 <= y < ALTO_TABLERO):
-        return
-
-    fila = y // TAM_CASILLA
-    columna = x // TAM_CASILLA
+    fila = (y - TABLERO_Y) // TAM_CASILLA
+    columna = (x - TABLERO_X) // TAM_CASILLA
 
     casilla = (fila, columna)
 
@@ -533,11 +1125,12 @@ def manejar_clic(posicion):
         movimientos_legales = []
 
 
-# -----------------------------
-# BUCLE PRINCIPAL
-# -----------------------------
+# ---------------------------------------------------------------------------
+# Bucle principal
+# ---------------------------------------------------------------------------
 
 def ejecutar_juego():
+    """Bucle principal de la interfaz."""
 
     global seleccionada
     global movimientos_legales
@@ -559,6 +1152,8 @@ def ejecutar_juego():
 
                     manejar_clic(evento.pos)
 
+        VENTANA.fill(tema.FONDO)
+
         dibujar_tablero()
         dibujar_seleccion()
         dibujar_piezas()
@@ -573,4 +1168,3 @@ def ejecutar_juego():
         RELOJ.tick(60)
 
     pygame.quit()
-
